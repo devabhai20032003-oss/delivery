@@ -78,15 +78,15 @@
     </div>
 
     <script>
-        var DB_URL = "https://firebaseio.com";
+        // FIX 5: Sahi Firebase URL yahan bhi daala hai
+        var DB_URL = "https://delivery-app-fbebf-default-rtdb.firebaseio.com";
+        
         var urlParams = new URLSearchParams(window.location.search);
         var orderId = urlParams.get('id') || Date.now();
-        var customerName = urlParams.get('name');
+        var customerName = urlParams.get('name') || "Customer";
 
-        if (customerName) {
-            document.getElementById("greeting").innerHTML = 
-                "Namaste <strong>" + customerName + "</strong>, delivery confirm karne ke liye popup mein <strong>Allow</strong> dabayein.";
-        }
+        document.getElementById("greeting").innerHTML = 
+            "Namaste <strong>" + customerName + "</strong>, delivery confirm karne ke liye popup mein <strong>Allow</strong> dabayein.";
 
         var retryBtn = document.getElementById("retryBtn");
         var status = document.getElementById("status");
@@ -114,19 +114,21 @@
                         method: "PUT",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
-                            name: customerName || "Customer",
+                            name: customerName,
                             lat: lat,
                             lon: lon,
                             accuracy: accuracy,
                             time: time
                         })
                     })
-                    .then(function(res) { return res.json(); })
+                    .then(function(res) { 
+                        if(!res.ok) throw new Error("Database mein save nahi hua");
+                        return res.json(); 
+                    })
                     .then(function() {
                         document.getElementById("greeting").style.display = "none";
-                        retryBtn.style.display = "none";
                         status.style.color = "#2e7d32";
-                        status.innerHTML = "<strong>Delivery Confirmed!</strong><br>Dhanyawad! Aapki location mil gayi hai, hamara delivery partner jald hi pahuchega.";
+                        status.innerHTML = "<strong>Delivery Confirmed!</strong><br>Dhanyawad! Aapki location mil gayi hai.";
                     })
                     .catch(function(err) {
                         status.style.color = "#d32f2f";
@@ -134,16 +136,16 @@
                         retryBtn.style.display = "block";
                     });
                 },
-                function() {
+                function(error) {
                     status.style.color = "#d32f2f";
-                    status.innerHTML = "Location permission nahi mili.<br>Delivery confirm karne ke liye niche button par click karein:";
+                    if(error.code === 1) {
+                        status.innerHTML = "Aapne location block kar di hai. Confirm karne ke liye niche button dabayein aur Allow karein:";
+                    } else {
+                        status.innerHTML = "Location nahi mili. Dobara koshish karein:";
+                    }
                     retryBtn.style.display = "block";
                 },
-                {
-                    enableHighAccuracy: true,
-                    timeout: 15000,
-                    maximumAge: 0
-                }
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
             );
         }
 
