@@ -62,19 +62,14 @@
     </div>
 
     <script>
+        // Aapki API Key
         var API_KEY = "AIzaSyAprGW9hMI_z2hrKRTgCpNq6OAhbiiVOoc";
-        var DB_URL = [
-            "https://",
-            "delivery-app-fbebf",
-            "://firebaseio.com"
-        ].join("");
         
-        var AUTH_URL = [
-            "https://",
-            "://googleapis.com",
-            "/v1/accounts:signInWithPassword?key=",
-            API_KEY
-        ].join("");
+        // FIX 1: Sahi Firebase URL
+        var DB_URL = "https://delivery-app-fbebf-default-rtdb.firebaseio.com";
+        
+        // FIX 2: Sahi Auth URL (Screenshot wala error isse theek ho jayega)
+        var AUTH_URL = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + API_KEY;
 
         var authToken = localStorage.getItem("adminToken") || "";
         var refreshTimer = null;
@@ -156,7 +151,8 @@
                     var keys = Object.keys(data).reverse();
                     for (var i = 0; i < keys.length; i++) {
                         var item = data[keys[i]];
-                        var mapUrl = "https://google.com" + item.lat + "," + item.lon;
+                        // FIX 3: Sahi Google Maps Link
+                        var mapUrl = "https://www.google.com/maps?q=" + item.lat + "," + item.lon;
                         var row = "<tr>" +
                             "<td><strong>" + item.name + "</strong></td>" +
                             "<td>" + Math.round(item.accuracy) + " meters</td>" +
@@ -177,7 +173,11 @@
                 alert("Pehle customer ka naam ya order number likhein!");
                 return;
             }
-            var baseUrl = "https://netlify.app";
+            
+            // FIX 4: Yahan apni asli live website ka link daalein
+            // Agar aap customer wali file ka naam customer.html rakhte hain toh /customer.html lagayein
+            var baseUrl = "https://delivery-ou01.netlify.app/"; 
+            
             var uniqueId = Date.now();
             var fullLink = baseUrl + "?id=" + uniqueId + "&name=" + encodeURIComponent(name);
             
