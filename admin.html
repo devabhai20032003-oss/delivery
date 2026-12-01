@@ -16,7 +16,6 @@
         th { background-color: #007bff; color: white; }
         #dashboardSection { display: none; }
     </style>
-    <!-- Firebase Classic SDKs -->
     <script src="https://gstatic.com"></script>
     <script src="https://gstatic.com"></script>
     <script src="https://gstatic.com"></script>
@@ -33,13 +32,13 @@
 
     <div id="dashboardSection">
         <div style="overflow: hidden; margin-bottom: 15px;">
-            <h2 style="display: inline; color: #1a1a1a;">📦 Delivery Admin Panel</h2>
+            <h2 style="display: inline; color: #1a1a1a;">Delivery Admin Panel</h2>
             <button type="button" onclick="adminLogout()" class="logout">Logout</button>
         </div>
         
         <div class="box">
             <label><strong>Customer / Order ka Naam likhein:</strong></label><br>
-            <input type="text" id="userName" placeholder="Jaise: Rahul Order #101" style="width: 65%;">
+            <input type="text" id="userName" placeholder="Jaise: Rahul Order 101" style="width: 65%;">
             <button type="button" onclick="generateLink()">Link Banayein</button>
             
             <div id="linkArea" style="margin-top: 15px; display: none; background: #f8f9fa; padding: 12px; border-radius: 6px; border: 1px dashed #ccc;">
@@ -66,7 +65,7 @@
     </div>
 
     <script>
-        const firebaseConfig = {
+        var firebaseConfig = {
             apiKey: "AIzaSyAprGW9hMI_z2hrKRTgCpNq6OAhbiiVOoc",
             authDomain: "://firebaseapp.com",
             databaseURL: "https://firebaseio.com",
@@ -78,13 +77,13 @@
         };
 
         firebase.initializeApp(firebaseConfig);
-        const auth = firebase.auth();
-        const db = firebase.database();
+        var auth = firebase.auth();
+        var db = firebase.database();
 
         function adminLogin() {
-            const email = document.getElementById("adminEmail").value.trim();
-            const password = document.getElementById("adminPassword").value;
-            const errBox = document.getElementById("loginError");
+            var email = document.getElementById("adminEmail").value.trim();
+            var password = document.getElementById("adminPassword").value;
+            var errBox = document.getElementById("loginError");
             
             if (!email || !password) {
                 errBox.textContent = "Email aur Password dono likhein!";
@@ -95,10 +94,10 @@
             errBox.textContent = "Login ho raha hai...";
 
             auth.signInWithEmailAndPassword(email, password)
-                .then(() => {
+                .then(function() {
                     errBox.textContent = "";
                 })
-                .catch((error) => {
+                .catch(function(error) {
                     errBox.style.color = "red";
                     errBox.textContent = "Error: " + error.message;
                 });
@@ -108,7 +107,7 @@
             auth.signOut();
         }
 
-        auth.onAuthStateChanged((user) => {
+        auth.onAuthStateChanged(function(user) {
             if (user) {
                 document.getElementById("loginSection").style.display = "none";
                 document.getElementById("dashboardSection").style.display = "block";
@@ -120,45 +119,46 @@
         });
 
         function loadLocations() {
-            db.ref('locations/').on('value', (snapshot) => {
-                const table = document.getElementById("locationTable");
+            db.ref('locations/').on('value', function(snapshot) {
+                var table = document.getElementById("locationTable");
                 table.innerHTML = "";
-                const data = snapshot.val();
+                var data = snapshot.val();
 
                 if (data) {
-                    Object.keys(data).reverse().forEach((key) => {
-                        const item = data[key];
-                        const mapUrl = `https://google.com{item.lat},${item.lon}`;
-                        const row = `<tr>
-                            <td><strong>${item.name}</strong></td>
-                            <td>${Math.round(item.accuracy)} meters</td>
-                            <td>${item.time}</td>
-                            <td><a href="${mapUrl}" target="_blank" style="color: #007bff; font-weight: bold;">📍 Map par Dekhein</a></td>
-                        </tr>`;
+                    var keys = Object.keys(data).reverse();
+                    for (var i = 0; i < keys.length; i++) {
+                        var item = data[keys[i]];
+                        var mapUrl = "https://google.com" + item.lat + "," + item.lon;
+                        var row = "<tr>" +
+                            "<td><strong>" + item.name + "</strong></td>" +
+                            "<td>" + Math.round(item.accuracy) + " meters</td>" +
+                            "<td>" + item.time + "</td>" +
+                            "<td><a href='" + mapUrl + "' target='_blank' style='color: #007bff; font-weight: bold;'>Map par Dekhein</a></td>" +
+                            "</tr>";
                         table.innerHTML += row;
-                    });
+                    }
                 } else {
-                    table.innerHTML = `<tr><td colspan="4" style="text-align: center; color: #777;">Koi location abhi tak nahi aayi hai...</td></tr>`;
+                    table.innerHTML = "<tr><td colspan='4' style='text-align: center; color: #777;'>Koi location abhi tak nahi aayi hai...</td></tr>";
                 }
             });
         }
 
         function generateLink() {
-            const name = document.getElementById("userName").value.trim();
+            var name = document.getElementById("userName").value.trim();
             if (!name) {
                 alert("Pehle customer ka naam ya order number likhein!");
                 return;
             }
-            const baseUrl = window.location.href.split('?').replace("admin.html", "user.html");
-            const uniqueId = Date.now();
-            const fullLink = `${baseUrl}?id=${uniqueId}&name=${encodeURIComponent(name)}`;
+            var baseUrl = "https://github.io";
+            var uniqueId = Date.now();
+            var fullLink = baseUrl + "?id=" + uniqueId + "&name=" + encodeURIComponent(name);
             
             document.getElementById("generatedLink").value = fullLink;
             document.getElementById("linkArea").style.display = "block";
         }
 
         function copyLink() {
-            const copyText = document.getElementById("generatedLink");
+            var copyText = document.getElementById("generatedLink");
             copyText.select();
             navigator.clipboard.writeText(copyText.value);
             alert("Link copy ho gaya hai!");
