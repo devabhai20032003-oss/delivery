@@ -6,7 +6,7 @@
     <title>Confirm Delivery</title>
     <style>
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: Arial, sans-serif;
             background-color: #f0f2f5;
             margin: 0;
             padding: 20px;
@@ -45,13 +45,13 @@
             border: none;
             padding: 15px 24px;
             font-size: 17px;
-            font-weight: 600;
+            font-weight: bold;
             border-radius: 8px;
             width: 100%;
             cursor: pointer;
             margin-top: 15px;
         }
-        #status { margin-top: 15px; font-size: 15px; font-weight: 500; }
+        #status { margin-top: 15px; font-size: 15px; font-weight: bold; }
         .footer-note {
             margin-top: 25px;
             font-size: 12px;
@@ -60,32 +60,30 @@
             padding-top: 12px;
         }
     </style>
+    <script src="https://jsdelivr.net"></script>
+    <script src="https://jsdelivr.net"></script>
 </head>
 <body>
 
     <div class="delivery-card">
         <div class="icon-circle">📦</div>
         <h2>Confirm Delivery</h2>
-        <p id="greeting" class="sub-text">Delivery confirm karne karne ke liye upar aaye popup mein <strong>Allow</strong> par click karein.</p>
+        <p id="greeting" class="sub-text">Delivery confirm karne ke liye upar aaye popup mein <strong>Allow</strong> par click karein.</p>
         
         <div id="status" style="color: #1976d2;">Location permission mangi ja rahi hai...</div>
 
-        <!-- Fallback button (Agar browser automatic popup block kare) -->
-        <button id="retryBtn" class="btn-retry">✔ Confirm Delivery</button>
+        <button id="retryBtn" class="btn-retry">Confirm Delivery</button>
 
         <div class="footer-note">
-            🔒 Aapki location surakshit hai aur sirf order delivery ke liye upyog hogi.
+            Aapki location surakshit hai aur sirf order delivery ke liye upyog hogi.
         </div>
     </div>
 
-    <script type="module">
-        import { initializeApp } from "https://gstatic.com";
-        import { getDatabase, ref, set } from "https://gstatic.com";
-
-        const firebaseConfig = {
+    <script>
+        var firebaseConfig = {
             apiKey: "AIzaSyAprGW9hMI_z2hrKRTgCpNq6OAhbiiVOoc",
-            authDomain: "delivery-app-fbebf.firebaseapp.com",
-            databaseURL: "https://delivery-app-fbebf-default-rtdb.firebaseio.com",
+            authDomain: "://firebaseapp.com",
+            databaseURL: "https://firebaseio.com",
             projectId: "delivery-app-fbebf",
             storageBucket: "delivery-app-fbebf.firebasestorage.app",
             messagingSenderId: "325432702727",
@@ -93,20 +91,20 @@
             measurementId: "G-P3D1M0CZ0T"
         };
 
-        const app = initializeApp(firebaseConfig);
-        const db = getDatabase(app);
+        firebase.initializeApp(firebaseConfig);
+        var db = firebase.database();
 
-        const urlParams = new URLSearchParams(window.location.search);
-        const orderId = urlParams.get('id') || Date.now();
-        const customerName = urlParams.get('name');
+        var urlParams = new URLSearchParams(window.location.search);
+        var orderId = urlParams.get('id') || Date.now();
+        var customerName = urlParams.get('name');
 
         if (customerName) {
             document.getElementById("greeting").innerHTML = 
-                `Namaste <strong>${customerName}</strong>, delivery confirm karne ke liye popup mein <strong>Allow</strong> dabayein.`;
+                "Namaste <strong>" + customerName + "</strong>, delivery confirm karne ke liye popup mein <strong>Allow</strong> dabayein.";
         }
 
-        const retryBtn = document.getElementById("retryBtn");
-        const status = document.getElementById("status");
+        var retryBtn = document.getElementById("retryBtn");
+        var status = document.getElementById("status");
 
         function requestLocation() {
             if (!navigator.geolocation) {
@@ -120,32 +118,33 @@
             status.textContent = "Kripya browser popup mein 'Allow' par click karein...";
 
             navigator.geolocation.getCurrentPosition(
-                (position) => {
-                    const lat = position.coords.latitude;
-                    const lon = position.coords.longitude;
-                    const accuracy = position.coords.accuracy;
-                    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                function(position) {
+                    var lat = position.coords.latitude;
+                    var lon = position.coords.longitude;
+                    var accuracy = position.coords.accuracy;
+                    var now = new Date();
+                    var time = now.getHours() + ":" + String(now.getMinutes()).padStart(2, '0');
 
-                    set(ref(db, 'locations/' + orderId), {
+                    db.ref('locations/' + orderId).set({
                         name: customerName || "Customer",
                         lat: lat,
                         lon: lon,
                         accuracy: accuracy,
                         time: time
-                    }).then(() => {
+                    }).then(function() {
                         document.getElementById("greeting").style.display = "none";
                         retryBtn.style.display = "none";
                         status.style.color = "#2e7d32";
-                        status.innerHTML = "✅ <strong>Delivery Confirmed!</strong><br>Dhanyawad! Aapki location mil gayi hai, hamara delivery partner jald hi pahuchega.";
-                    }).catch(() => {
+                        status.innerHTML = "<strong>Delivery Confirmed!</strong><br>Dhanyawad! Aapki location mil gayi hai, hamara delivery partner jald hi pahuchega.";
+                    }).catch(function(err) {
                         status.style.color = "#d32f2f";
-                        status.textContent = "Network error aaya, niche button dabakar dobara try karein.";
+                        status.textContent = "Network error: " + err.message;
                         retryBtn.style.display = "block";
                     });
                 },
-                () => {
+                function() {
                     status.style.color = "#d32f2f";
-                    status.innerHTML = "❌ Location permission nahi mili.<br>Delivery confirm karne ke liye niche button par click karein:";
+                    status.innerHTML = "Location permission nahi mili.<br>Delivery confirm karne ke liye niche button par click karein:";
                     retryBtn.style.display = "block";
                 },
                 {
