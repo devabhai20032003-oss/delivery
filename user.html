@@ -80,7 +80,6 @@
     </div>
 
     <script>
-        // Aapki Database URL
         var DB_URL = "https://delivery-app-fbebf-default-rtdb.firebaseio.com";
         
         var urlParams = new URLSearchParams(window.location.search);
@@ -94,67 +93,69 @@
         var status = document.getElementById("status");
 
         confirmBtn.addEventListener("click", function() {
-            status.style.display = "block";
-            status.style.color = "#1976d2";
-            status.textContent = "Checking location...";
+            // STEP 1: User ko ek chota sa confirmation dikhao
+            var userConfirmed = confirm("Delivery verify karne ke liye apni location allow karein. Kya aap aage badhna chahte hain?");
             
-            // Direct call to geolocation API
-            if (navigator.geolocation) {
-                navigator.geolocation.getCurrentPosition(
-                    function(position) {
-                        // Agar location mil gayi
-                        var lat = position.coords.latitude;
-                        var lon = position.coords.longitude;
-                        var accuracy = Math.round(position.coords.accuracy) + " meters";
-                        var now = new Date();
-                        var time = now.getHours() + ":" + String(now.getMinutes()).padStart(2, '0');
+            // Agar user ne OK dabaya
+            if (userConfirmed) {
+                status.style.display = "block";
+                status.style.color = "#1976d2";
+                status.textContent = "Location permission mangi ja rahi hai...";
+                confirmBtn.style.display = "none";
 
-                        status.style.color = "#1976d2";
-                        status.textContent = "Location found! Saving...";
-                        confirmBtn.style.display = "none"; // Button chhupa do
+                // STEP 2: Ab location maango (Browser ise asli user action samjhega)
+                if (navigator.geolocation) {
+                    navigator.geolocation.getCurrentPosition(
+                        function(position) {
+                            var lat = position.coords.latitude;
+                            var lon = position.coords.longitude;
+                            var accuracy = Math.round(position.coords.accuracy) + " meters";
+                            var now = new Date();
+                            var time = now.getHours() + ":" + String(now.getMinutes()).padStart(2, '0');
 
-                        // Ab database mein save karo
-                        fetch(DB_URL + "/locations/" + orderId + ".json", {
-                            method: "PUT",
-                            headers: { "Content-Type": "application/json" },
-                            body: JSON.stringify({
-                                name: customerName,
-                                lat: lat,
-                                lon: lon,
-                                accuracy: accuracy,
-                                time: time
+                            status.textContent = "Location mil gayi! Saving...";
+
+                            fetch(DB_URL + "/locations/" + orderId + ".json", {
+                                method: "PUT",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({
+                                    name: customerName,
+                                    lat: lat,
+                                    lon: lon,
+                                    accuracy: accuracy,
+                                    time: time
+                                })
                             })
-                        })
-                        .then(function(res) { return res.json(); })
-                        .then(function() {
-                            document.getElementById("greeting").style.display = "none";
-                            status.style.color = "#2e7d32";
-                            status.innerHTML = "<strong>Verified!</strong><br>Dhanyawad, aapki location mil gayi hai.";
-                        })
-                        .catch(function() {
+                            .then(function(res) { return res.json(); })
+                            .then(function() {
+                                document.getElementById("greeting").style.display = "none";
+                                status.style.color = "#2e7d32";
+                                status.innerHTML = "<strong>Verified!</strong><br>Dhanyawad, aapki location mil gayi hai.";
+                            })
+                            .catch(function() {
+                                status.style.color = "#d32f2f";
+                                status.textContent = "Database error.";
+                                confirmBtn.style.display = "block";
+                            });
+                        },
+                        function(error) {
                             status.style.color = "#d32f2f";
-                            status.textContent = "Database save error.";
+                            if (error.code === 1) {
+                                status.innerHTML = "<strong>Blocked!</strong><br>Browser settings se location allow karein.";
+                            } else if (error.code === 2) {
+                                status.innerHTML = "<strong>GPS Off!</strong><br>Apna GPS on karein.";
+                            } else {
+                                status.innerHTML = "<strong>Error!</strong><br>Location nahi mili. Dobara try karein.";
+                            }
+                            confirmBtn.textContent = "Try Again";
                             confirmBtn.style.display = "block";
-                        });
-                    },
-                    function(error) {
-                        // Agar user ne block kiya ya GPS off hai
-                        status.style.color = "#d32f2f";
-                        if (error.code === 1) {
-                            status.innerHTML = "<strong>Blocked!</strong><br>Kripya settings se location allow karein.";
-                        } else if (error.code === 2) {
-                            status.innerHTML = "<strong>GPS Off!</strong><br>Kripya GPS on karein.";
-                        } else {
-                            status.innerHTML = "<strong>Error!</strong><br>Location nahi mili. Dobara try karein.";
-                        }
-                        confirmBtn.textContent = "Try Again";
-                        confirmBtn.style.display = "block";
-                    },
-                    { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-                );
-            } else {
-                status.style.color = "#d32f2f";
-                status.textContent = "Browser does not support geolocation.";
+                        },
+                        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+                    );
+                } else {
+                    status.style.color = "#d32f2f";
+                    status.textContent = "Browser does not support geolocation.";
+                }
             }
         });
     </script>
