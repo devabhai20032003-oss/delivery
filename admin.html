@@ -76,9 +76,16 @@
             measurementId: "G-P3D1M0CZ0T"
         };
 
-        firebase.initializeApp(firebaseConfig);
-        var auth = firebase.auth();
-        var db = firebase.database();
+        var auth = null;
+        var db = null;
+
+        try {
+            firebase.initializeApp(firebaseConfig);
+            auth = firebase.auth();
+            db = firebase.database();
+        } catch (e) {
+            document.getElementById("loginError").textContent = "Firebase Load Error: " + e.message;
+        }
 
         function adminLogin() {
             var email = document.getElementById("adminEmail").value.trim();
@@ -90,33 +97,44 @@
                 return;
             }
 
+            if (!auth) {
+                errBox.textContent = "Internet slow hai, page refresh karein.";
+                return;
+            }
+
             errBox.style.color = "blue";
             errBox.textContent = "Login ho raha hai...";
 
             auth.signInWithEmailAndPassword(email, password)
                 .then(function() {
                     errBox.textContent = "";
+                    showDashboard();
                 })
                 .catch(function(error) {
                     errBox.style.color = "red";
-                    errBox.textContent = "Error: " + error.message;
+                    errBox.textContent = "Error: " + error.code + " - " + error.message;
                 });
         }
 
-        function adminLogout() {
-            auth.signOut();
+        function showDashboard() {
+            document.getElementById("loginSection").style.display = "none";
+            document.getElementById("dashboardSection").style.display = "block";
+            loadLocations();
         }
 
-        auth.onAuthStateChanged(function(user) {
-            if (user) {
-                document.getElementById("loginSection").style.display = "none";
-                document.getElementById("dashboardSection").style.display = "block";
-                loadLocations();
-            } else {
-                document.getElementById("loginSection").style.display = "block";
-                document.getElementById("dashboardSection").style.display = "none";
-            }
-        });
+        function adminLogout() {
+            if (auth) auth.signOut();
+            document.getElementById("loginSection").style.display = "block";
+            document.getElementById("dashboardSection").style.display = "none";
+        }
+
+        if (auth) {
+            auth.onAuthStateChanged(function(user) {
+                if (user) {
+                    showDashboard();
+                }
+            });
+        }
 
         function loadLocations() {
             db.ref('locations/').on('value', function(snapshot) {
@@ -140,6 +158,8 @@
                 } else {
                     table.innerHTML = "<tr><td colspan='4' style='text-align: center; color: #777;'>Koi location abhi tak nahi aayi hai...</td></tr>";
                 }
+            }, function(error) {
+                alert("Database Read Error: " + error.message);
             });
         }
 
