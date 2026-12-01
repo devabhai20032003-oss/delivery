@@ -45,7 +45,7 @@
             </div>
         </div>
 
-        <h3 style="color: #1a1a1a;">Received Customer Locations (Auto Refresh)</h3>
+        <h3 style="color: #1a1a1a;">Received Customer Locations (Live)</h3>
         <table>
             <thead>
                 <tr>
@@ -63,7 +63,19 @@
 
     <script>
         var API_KEY = "AIzaSyAprGW9hMI_z2hrKRTgCpNq6OAhbiiVOoc";
-        var DB_URL = "https://firebaseio.com";
+        var DB_URL = [
+            "https://",
+            "delivery-app-fbebf",
+            "://firebaseio.com"
+        ].join("");
+        
+        var AUTH_URL = [
+            "https://",
+            "://googleapis.com",
+            "/v1/accounts:signInWithPassword?key=",
+            API_KEY
+        ].join("");
+
         var authToken = localStorage.getItem("adminToken") || "";
         var refreshTimer = null;
 
@@ -84,10 +96,14 @@
             errBox.style.color = "blue";
             errBox.textContent = "Login ho raha hai...";
 
-            fetch("https://googleapis.com" + API_KEY, {
+            fetch(AUTH_URL, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ email: email, password: password, returnSecureToken: true })
+                body: JSON.stringify({
+                    email: email,
+                    password: password,
+                    returnSecureToken: true
+                })
             })
             .then(function(res) { return res.json(); })
             .then(function(data) {
@@ -98,12 +114,12 @@
                     showDashboard();
                 } else {
                     errBox.style.color = "red";
-                    errBox.textContent = "Galat Email ya Password!";
+                    errBox.textContent = "Error: " + (data.error ? data.error.message : "Galat Email/Password");
                 }
             })
             .catch(function(err) {
                 errBox.style.color = "red";
-                errBox.textContent = "Network Error: " + err.message;
+                errBox.textContent = "Error: " + err.message;
             });
         }
 
