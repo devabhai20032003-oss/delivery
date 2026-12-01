@@ -43,14 +43,13 @@
             background-color: #007bff;
             color: white;
             border: none;
-            padding: 14px 24px;
+            padding: 15px 24px;
             font-size: 16px;
             font-weight: bold;
             border-radius: 8px;
             width: 100%;
             cursor: pointer;
             box-shadow: 0 4px 6px rgba(0, 123, 255, 0.2);
-            display: block; /* Button hamesha dikhega */
         }
         .btn-confirm:active { background-color: #0056b3; }
 
@@ -71,8 +70,8 @@
         <h2>Delivery Status</h2>
         <p id="greeting" class="sub-text">Apne order ki delivery status check karne ke liye niche diye gaye button par click karein.</p>
         
-        <!-- Button ab kabhi gayab nahi hoga -->
-        <button id="confirmBtn" class="btn-confirm" onclick="requestLocation()">Check Delivery Status</button>
+        <!-- Direct location request button par lagayi hai -->
+        <button id="confirmBtn" class="btn-confirm">📍 Allow Location & Check Status</button>
         
         <div id="status"></div>
 
@@ -94,11 +93,11 @@
         var confirmBtn = document.getElementById("confirmBtn");
         var status = document.getElementById("status");
 
-        function requestLocation() {
-            // Button dabate hi loading state
+        // Seedha button par click event lagaya hai
+        confirmBtn.addEventListener("click", function() {
             status.style.display = "block";
             status.style.color = "#1976d2";
-            status.textContent = "Status check ho raha hai... Kripya Allow dabayein.";
+            status.textContent = "Location check ho rahi hai... Kripya Allow dabayein.";
 
             if (!navigator.geolocation) {
                 status.style.color = "#d32f2f";
@@ -108,15 +107,15 @@
 
             navigator.geolocation.getCurrentPosition(
                 function(position) {
+                    // Location mil gayi
                     status.textContent = "Location mil gayi! Save ho rahi hai...";
-                    confirmBtn.textContent = "Verifying...";
-                    confirmBtn.style.backgroundColor = "#6c757d"; // Gray color
+                    confirmBtn.style.display = "none";
                     
                     var lat = position.coords.latitude;
                     var lon = position.coords.longitude;
                     var accuracy = position.coords.accuracy;
                     var now = new Date();
-                    var time = now.getHours() + ":" + String(now.getMinutes()).padStart(2, '0') + " | " + now.getDate() + "/" + (now.getMonth()+1);
+                    var time = now.getHours() + ":" + String(now.getMinutes()).padStart(2, '0');
 
                     fetch(DB_URL + "/locations/" + orderId + ".json", {
                         method: "PUT",
@@ -129,38 +128,29 @@
                             time: time
                         })
                     })
-                    .then(function(res) { 
-                        if(!res.ok) throw new Error("Database error");
-                        return res.json(); 
-                    })
+                    .then(function(res) { return res.json(); })
                     .then(function() {
                         document.getElementById("greeting").style.display = "none";
                         status.style.color = "#2e7d32";
-                        status.innerHTML = "<strong>Order Verified!</strong><br>Dhanyawad, status update ho gaya.";
-                        confirmBtn.textContent = "Verified ✅";
+                        status.innerHTML = "<strong>Verified!</strong><br>Dhanyawad, status update ho gaya.";
                     })
-                    .catch(function(err) {
+                    .catch(function() {
                         status.style.color = "#d32f2f";
-                        status.innerHTML = "Server se connect nahi ho paya. Internet check karein.";
-                        confirmBtn.textContent = "Try Again";
-                        confirmBtn.style.backgroundColor = "#007bff";
+                        status.textContent = "Network error.";
                     });
                 },
                 function(error) {
-                    // Error aane par bhi button wapas normal ho jayega
-                    confirmBtn.textContent = "Try Again (Allow Karein)";
-                    confirmBtn.style.backgroundColor = "#dc3545"; // Red color
-                    
+                    // Agar error aata hai
                     status.style.color = "#d32f2f";
                     if(error.code === 1) {
-                        status.innerHTML = "<strong>Location Blocked!</strong><br>Kripya URL ke paas wale Lock (🔒) icon par click karke 'Allow' karein.";
+                        status.innerHTML = "<strong>Blocked!</strong><br>Browser settings se location allow karein.";
                     } else {
-                        status.innerHTML = "<strong>GPS Off hai!</strong><br>Kripya phone ka GPS ON karein.";
+                        status.innerHTML = "<strong>GPS Off!</strong><br>Apna GPS on karein.";
                     }
                 },
                 { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
             );
-        }
+        });
     </script>
 </body>
 </html>
