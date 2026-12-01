@@ -70,8 +70,10 @@
         <h2>Delivery Status</h2>
         <p id="greeting" class="sub-text">Apne order ki delivery status check karne ke liye niche diye gaye button par click karein.</p>
         
-        <!-- Direct location request button par lagayi hai -->
-        <button id="confirmBtn" class="btn-confirm">📍 Allow Location & Check Status</button>
+        <!-- HTML Form ka use kiya hai taaki browser location popup force se dikhaye -->
+        <form id="locationForm" style="margin: 0;">
+            <button type="submit" id="confirmBtn" class="btn-confirm">📍 Allow Location & Check Status</button>
+        </form>
         
         <div id="status"></div>
 
@@ -90,18 +92,23 @@
         document.getElementById("greeting").innerHTML = 
             "Namaste <strong>" + customerName + "</strong>, apne order ki delivery status check karne ke liye niche button par click karein.";
 
+        var form = document.getElementById("locationForm");
         var confirmBtn = document.getElementById("confirmBtn");
         var status = document.getElementById("status");
 
-        // Seedha button par click event lagaya hai
-        confirmBtn.addEventListener("click", function() {
+        // Jab form submit ho (button dabaye)
+        form.addEventListener("submit", function(e) {
+            e.preventDefault(); // Page reload hone se roka
+
             status.style.display = "block";
             status.style.color = "#1976d2";
             status.textContent = "Location check ho rahi hai... Kripya Allow dabayein.";
+            confirmBtn.style.display = "none";
 
             if (!navigator.geolocation) {
                 status.style.color = "#d32f2f";
                 status.textContent = "Aapka browser is feature ko support nahi karta.";
+                confirmBtn.style.display = "block";
                 return;
             }
 
@@ -109,7 +116,6 @@
                 function(position) {
                     // Location mil gayi
                     status.textContent = "Location mil gayi! Save ho rahi hai...";
-                    confirmBtn.style.display = "none";
                     
                     var lat = position.coords.latitude;
                     var lon = position.coords.longitude;
@@ -128,7 +134,10 @@
                             time: time
                         })
                     })
-                    .then(function(res) { return res.json(); })
+                    .then(function(res) { 
+                        if(!res.ok) throw new Error("DB Error");
+                        return res.json(); 
+                    })
                     .then(function() {
                         document.getElementById("greeting").style.display = "none";
                         status.style.color = "#2e7d32";
@@ -137,18 +146,24 @@
                     .catch(function() {
                         status.style.color = "#d32f2f";
                         status.textContent = "Network error.";
+                        confirmBtn.style.display = "block";
                     });
                 },
                 function(error) {
                     // Agar error aata hai
                     status.style.color = "#d32f2f";
+                    confirmBtn.style.display = "block";
+                    confirmBtn.textContent = "Dobara Try Karein";
+                    
                     if(error.code === 1) {
                         status.innerHTML = "<strong>Blocked!</strong><br>Browser settings se location allow karein.";
-                    } else {
+                    } else if(error.code === 2) {
                         status.innerHTML = "<strong>GPS Off!</strong><br>Apna GPS on karein.";
+                    } else {
+                        status.innerHTML = "<strong>Error!</strong><br>Location nahi mili. Dobara try karein.";
                     }
                 },
-                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
             );
         });
     </script>
