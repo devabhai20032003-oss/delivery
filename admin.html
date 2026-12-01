@@ -16,9 +16,6 @@
         th { background-color: #007bff; color: white; }
         #dashboardSection { display: none; }
     </style>
-    <script src="https://jsdelivr.net"></script>
-    <script src="https://jsdelivr.net"></script>
-    <script src="https://jsdelivr.net"></script>
 </head>
 <body>
 
@@ -48,7 +45,7 @@
             </div>
         </div>
 
-        <h3 style="color: #1a1a1a;">Received Customer Locations (Live)</h3>
+        <h3 style="color: #1a1a1a;">Received Customer Locations (Auto Refresh)</h3>
         <table>
             <thead>
                 <tr>
@@ -59,32 +56,19 @@
                 </tr>
             </thead>
             <tbody id="locationTable">
-                <tr><td colspan="4" style="text-align: center; color: #777;">Koi location abhi tak nahi aayi hai...</td></tr>
+                <tr><td colspan="4" style="text-align: center; color: #777;">Locations load ho rahi hain...</td></tr>
             </tbody>
         </table>
     </div>
 
     <script>
-        var firebaseConfig = {
-            apiKey: "AIzaSyAprGW9hMI_z2hrKRTgCpNq6OAhbiiVOoc",
-            authDomain: "://firebaseapp.com",
-            databaseURL: "https://firebaseio.com",
-            projectId: "delivery-app-fbebf",
-            storageBucket: "delivery-app-fbebf.firebasestorage.app",
-            messagingSenderId: "325432702727",
-            appId: "1:325432702727:web:fc7d4ccf92c46adb6af7a2",
-            measurementId: "G-P3D1M0CZ0T"
-        };
+        var API_KEY = "AIzaSyAprGW9hMI_z2hrKRTgCpNq6OAhbiiVOoc";
+        var DB_URL = "https://firebaseio.com";
+        var authToken = localStorage.getItem("adminToken") || "";
+        var refreshTimer = null;
 
-        var auth = null;
-        var db = null;
-
-        try {
-            firebase.initializeApp(firebaseConfig);
-            auth = firebase.auth();
-            db = firebase.database();
-        } catch (e) {
-            document.getElementById("loginError").textContent = "Error: " + e.message;
+        if (authToken) {
+            showDashboard();
         }
 
         function adminLogin() {
@@ -97,50 +81,60 @@
                 return;
             }
 
-            if (!auth) {
-                errBox.textContent = "Server connect nahi hua, page refresh karein.";
-                return;
-            }
-
             errBox.style.color = "blue";
             errBox.textContent = "Login ho raha hai...";
 
-            auth.signInWithEmailAndPassword(email, password)
-                .then(function() {
+            fetch("https://googleapis.com" + API_KEY, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ email: email, password: password, returnSecureToken: true })
+            })
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data.idToken) {
+                    authToken = data.idToken;
+                    localStorage.setItem("adminToken", authToken);
                     errBox.textContent = "";
                     showDashboard();
-                })
-                .catch(function(error) {
+                } else {
                     errBox.style.color = "red";
-                    errBox.textContent = "Error: " + error.message;
-                });
+                    errBox.textContent = "Galat Email ya Password!";
+                }
+            })
+            .catch(function(err) {
+                errBox.style.color = "red";
+                errBox.textContent = "Network Error: " + err.message;
+            });
         }
 
         function showDashboard() {
             document.getElementById("loginSection").style.display = "none";
             document.getElementById("dashboardSection").style.display = "block";
             loadLocations();
+            if (!refreshTimer) {
+                refreshTimer = setInterval(loadLocations, 4000); // Har 4 second mein live check
+            }
         }
 
         function adminLogout() {
-            if (auth) auth.signOut();
+            localStorage.removeItem("adminToken");
+            authToken = "";
+            if (refreshTimer) clearInterval(refreshTimer);
+            refreshTimer = null;
             document.getElementById("loginSection").style.display = "block";
             document.getElementById("dashboardSection").style.display = "none";
         }
 
-        if (auth) {
-            auth.onAuthStateChanged(function(user) {
-                if (user) {
-                    showDashboard();
-                }
-            });
-        }
-
         function loadLocations() {
-            db.ref('locations/').on('value', function(snapshot) {
+            fetch(DB_URL + "/locations.json?auth=" + authToken)
+            .then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data && data.error) {
+                    adminLogout();
+                    return;
+                }
                 var table = document.getElementById("locationTable");
                 table.innerHTML = "";
-                var data = snapshot.val();
 
                 if (data) {
                     var keys = Object.keys(data).reverse();
