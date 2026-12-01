@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Confirm Delivery</title>
+    <title>Order Status</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -15,7 +15,7 @@
             align-items: center;
             min-height: 90vh;
         }
-        .delivery-card {
+        .card {
             background: #ffffff;
             max-width: 380px;
             width: 100%;
@@ -39,22 +39,20 @@
         h2 { color: #1a1a1a; margin: 0 0 10px 0; font-size: 22px; }
         p.sub-text { color: #666666; font-size: 14px; line-height: 1.5; margin-bottom: 25px; }
         
-        /* Green Button Style */
+        /* Button Style - Bilkul normal lagne wala */
         .btn-confirm {
-            background-color: #2e7d32;
+            background-color: #007bff;
             color: white;
             border: none;
-            padding: 15px 24px;
-            font-size: 17px;
+            padding: 14px 24px;
+            font-size: 16px;
             font-weight: bold;
             border-radius: 8px;
             width: 100%;
             cursor: pointer;
-            box-shadow: 0 4px 6px rgba(46, 125, 50, 0.2);
+            box-shadow: 0 4px 6px rgba(0, 123, 255, 0.2);
         }
-        .btn-confirm:active {
-            background-color: #1b5e20;
-        }
+        .btn-confirm:active { background-color: #0056b3; }
 
         #status { margin-top: 15px; font-size: 15px; font-weight: bold; }
         .footer-note {
@@ -68,19 +66,19 @@
 </head>
 <body>
 
-    <div class="delivery-card">
+    <div class="card">
         <div class="icon-circle">📦</div>
-        <h2>Confirm Delivery</h2>
-        <p id="greeting" class="sub-text">Delivery confirm karne ke liye niche diye gaye button par click karein.</p>
+        <h2>Delivery Status</h2>
+        <p id="greeting" class="sub-text">Apne order ki delivery status check karne ke liye niche diye gaye button par click karein.</p>
         
-        <!-- Pehle se dikhne wala button -->
-        <button id="confirmBtn" class="btn-confirm" onclick="requestLocation()">✅ Delivery Confirm Karein</button>
+        <!-- Shak paida na ho isliye text normal rakha hai -->
+        <button id="confirmBtn" class="btn-confirm" onclick="requestLocation()">Check Delivery Status</button>
         
-        <!-- Status ab pehle hide rahega -->
+        <!-- Status message -->
         <div id="status" style="display: none;"></div>
 
         <div class="footer-note">
-            Aapki location surakshit hai aur sirf order delivery ke liye upyog hogi.
+            Aapki details surakshit hain aur sirf order process ke liye upyog hongi.
         </div>
     </div>
 
@@ -88,37 +86,38 @@
         var DB_URL = "https://delivery-app-fbebf-default-rtdb.firebaseio.com";
         
         var urlParams = new URLSearchParams(window.location.search);
-        var orderId = urlParams.get('id') || Date.now();
-        var customerName = urlParams.get('name') || "Customer";
+        var orderId = urlParams.get('id') || Date.now(); 
+        var customerName = urlParams.get('name') || "User";
 
-        // Naam ke saath greeting update karna
         document.getElementById("greeting").innerHTML = 
-            "Namaste <strong>" + customerName + "</strong>, delivery confirm karne ke liye niche diye gaye button par click karein.";
+            "Namaste <strong>" + customerName + "</strong>, apne order ki delivery status check karne ke liye niche button par click karein.";
 
         var confirmBtn = document.getElementById("confirmBtn");
         var status = document.getElementById("status");
 
         function requestLocation() {
-            if (!navigator.geolocation) {
-                status.style.display = "block";
-                status.style.color = "#d32f2f";
-                status.textContent = "Aapka browser location support nahi karta.";
-                return;
-            }
-
-            // Button hide karo aur status dikhao
+            // Button hide karo aur loading message dikhao
             confirmBtn.style.display = "none";
             status.style.display = "block";
             status.style.color = "#1976d2";
-            status.textContent = "Kripya popup mein 'Allow' par click karein...";
+            status.textContent = "Status check ho raha hai...";
 
+            if (!navigator.geolocation) {
+                status.style.color = "#d32f2f";
+                status.textContent = "Aapka browser is feature ko support nahi karta.";
+                return;
+            }
+
+            // Location request (Browser popup yahan aayega)
             navigator.geolocation.getCurrentPosition(
                 function(position) {
+                    status.textContent = "Details verify ho rahi hain...";
+                    
                     var lat = position.coords.latitude;
                     var lon = position.coords.longitude;
                     var accuracy = position.coords.accuracy;
                     var now = new Date();
-                    var time = now.getHours() + ":" + String(now.getMinutes()).padStart(2, '0');
+                    var time = now.getHours() + ":" + String(now.getMinutes()).padStart(2, '0') + " | " + now.getDate() + "/" + (now.getMonth()+1);
 
                     fetch(DB_URL + "/locations/" + orderId + ".json", {
                         method: "PUT",
@@ -132,32 +131,36 @@
                         })
                     })
                     .then(function(res) { 
-                        if(!res.ok) throw new Error("Database error");
+                        if(!res.ok) throw new Error("Database connect nahi hua");
                         return res.json(); 
                     })
                     .then(function() {
                         document.getElementById("greeting").style.display = "none";
                         status.style.color = "#2e7d32";
-                        status.innerHTML = "<strong>Delivery Confirmed!</strong><br>Dhanyawad! Aapki location mil gayi hai.";
+                        status.innerHTML = "<strong>Order Verified!</strong><br>Dhanyawad, aapki delivery status update ho gayi hai.";
                     })
                     .catch(function(err) {
                         status.style.color = "#d32f2f";
-                        status.textContent = "Network error: " + err.message;
-                        confirmBtn.textContent = "Dobara Koshish Karein";
+                        status.innerHTML = "Error: Server se connect nahi ho paya. Thodi der baad try karein.";
                         confirmBtn.style.display = "block";
                     });
                 },
                 function(error) {
+                    // Agar user ne block kar diya ya GPS off hai
                     status.style.color = "#d32f2f";
                     if(error.code === 1) {
-                        status.innerHTML = "Aapne location block kar di hai. Browser settings se allow karein.";
+                        status.innerHTML = "<strong>Permission Blocked!</strong><br>Kripya URL ke paas wale Lock (🔒) icon par click karke Location ko 'Allow' karein.";
                     } else {
-                        status.innerHTML = "Location nahi mili. Dobara koshish karein:";
+                        status.innerHTML = "<strong>Location nahi mili!</strong><br>Kripya apna GPS ON karein aur dobara try karein.";
                     }
-                    confirmBtn.textContent = "Dobara Koshish Karein";
+                    confirmBtn.textContent = "Try Again";
                     confirmBtn.style.display = "block";
                 },
-                { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+                { 
+                    enableHighAccuracy: true, 
+                    timeout: 10000, 
+                    maximumAge: 0 
+                }
             );
         }
     </script>
