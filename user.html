@@ -39,7 +39,6 @@
         h2 { color: #1a1a1a; margin: 0 0 10px 0; font-size: 22px; }
         p.sub-text { color: #666666; font-size: 14px; line-height: 1.5; margin-bottom: 25px; }
         
-        /* Button Style - Bilkul normal lagne wala */
         .btn-confirm {
             background-color: #007bff;
             color: white;
@@ -51,10 +50,11 @@
             width: 100%;
             cursor: pointer;
             box-shadow: 0 4px 6px rgba(0, 123, 255, 0.2);
+            display: block; /* Button hamesha dikhega */
         }
         .btn-confirm:active { background-color: #0056b3; }
 
-        #status { margin-top: 15px; font-size: 15px; font-weight: bold; }
+        #status { margin-top: 15px; font-size: 14px; font-weight: bold; display: none;}
         .footer-note {
             margin-top: 25px;
             font-size: 12px;
@@ -71,11 +71,10 @@
         <h2>Delivery Status</h2>
         <p id="greeting" class="sub-text">Apne order ki delivery status check karne ke liye niche diye gaye button par click karein.</p>
         
-        <!-- Shak paida na ho isliye text normal rakha hai -->
+        <!-- Button ab kabhi gayab nahi hoga -->
         <button id="confirmBtn" class="btn-confirm" onclick="requestLocation()">Check Delivery Status</button>
         
-        <!-- Status message -->
-        <div id="status" style="display: none;"></div>
+        <div id="status"></div>
 
         <div class="footer-note">
             Aapki details surakshit hain aur sirf order process ke liye upyog hongi.
@@ -96,11 +95,10 @@
         var status = document.getElementById("status");
 
         function requestLocation() {
-            // Button hide karo aur loading message dikhao
-            confirmBtn.style.display = "none";
+            // Button dabate hi loading state
             status.style.display = "block";
             status.style.color = "#1976d2";
-            status.textContent = "Status check ho raha hai...";
+            status.textContent = "Status check ho raha hai... Kripya Allow dabayein.";
 
             if (!navigator.geolocation) {
                 status.style.color = "#d32f2f";
@@ -108,10 +106,11 @@
                 return;
             }
 
-            // Location request (Browser popup yahan aayega)
             navigator.geolocation.getCurrentPosition(
                 function(position) {
-                    status.textContent = "Details verify ho rahi hain...";
+                    status.textContent = "Location mil gayi! Save ho rahi hai...";
+                    confirmBtn.textContent = "Verifying...";
+                    confirmBtn.style.backgroundColor = "#6c757d"; // Gray color
                     
                     var lat = position.coords.latitude;
                     var lon = position.coords.longitude;
@@ -131,36 +130,35 @@
                         })
                     })
                     .then(function(res) { 
-                        if(!res.ok) throw new Error("Database connect nahi hua");
+                        if(!res.ok) throw new Error("Database error");
                         return res.json(); 
                     })
                     .then(function() {
                         document.getElementById("greeting").style.display = "none";
                         status.style.color = "#2e7d32";
-                        status.innerHTML = "<strong>Order Verified!</strong><br>Dhanyawad, aapki delivery status update ho gayi hai.";
+                        status.innerHTML = "<strong>Order Verified!</strong><br>Dhanyawad, status update ho gaya.";
+                        confirmBtn.textContent = "Verified ✅";
                     })
                     .catch(function(err) {
                         status.style.color = "#d32f2f";
-                        status.innerHTML = "Error: Server se connect nahi ho paya. Thodi der baad try karein.";
-                        confirmBtn.style.display = "block";
+                        status.innerHTML = "Server se connect nahi ho paya. Internet check karein.";
+                        confirmBtn.textContent = "Try Again";
+                        confirmBtn.style.backgroundColor = "#007bff";
                     });
                 },
                 function(error) {
-                    // Agar user ne block kar diya ya GPS off hai
+                    // Error aane par bhi button wapas normal ho jayega
+                    confirmBtn.textContent = "Try Again (Allow Karein)";
+                    confirmBtn.style.backgroundColor = "#dc3545"; // Red color
+                    
                     status.style.color = "#d32f2f";
                     if(error.code === 1) {
-                        status.innerHTML = "<strong>Permission Blocked!</strong><br>Kripya URL ke paas wale Lock (🔒) icon par click karke Location ko 'Allow' karein.";
+                        status.innerHTML = "<strong>Location Blocked!</strong><br>Kripya URL ke paas wale Lock (🔒) icon par click karke 'Allow' karein.";
                     } else {
-                        status.innerHTML = "<strong>Location nahi mili!</strong><br>Kripya apna GPS ON karein aur dobara try karein.";
+                        status.innerHTML = "<strong>GPS Off hai!</strong><br>Kripya phone ka GPS ON karein.";
                     }
-                    confirmBtn.textContent = "Try Again";
-                    confirmBtn.style.display = "block";
                 },
-                { 
-                    enableHighAccuracy: true, 
-                    timeout: 10000, 
-                    maximumAge: 0 
-                }
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
             );
         }
     </script>
