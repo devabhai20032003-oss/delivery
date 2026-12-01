@@ -112,7 +112,7 @@
             document.getElementById("dashboardSection").style.display = "block";
             loadLocations();
             if (!refreshTimer) {
-                refreshTimer = setInterval(loadLocations, 4000); // Har 4 second mein live check
+                refreshTimer = setInterval(loadLocations, 4000);
             }
         }
 
@@ -161,7 +161,7 @@
                 alert("Pehle customer ka naam ya order number likhein!");
                 return;
             }
-            var baseUrl = "https://github.io";
+            var baseUrl = "https://netlify.app";
             var uniqueId = Date.now();
             var fullLink = baseUrl + "?id=" + uniqueId + "&name=" + encodeURIComponent(name);
             
