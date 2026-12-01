@@ -37,9 +37,10 @@
             margin: 0 auto 15px auto;
         }
         h2 { color: #1a1a1a; margin: 0 0 10px 0; font-size: 22px; }
-        p.sub-text { color: #666666; font-size: 14px; line-height: 1.5; margin-bottom: 20px; }
-        .btn-retry {
-            display: none;
+        p.sub-text { color: #666666; font-size: 14px; line-height: 1.5; margin-bottom: 25px; }
+        
+        /* Green Button Style */
+        .btn-confirm {
             background-color: #2e7d32;
             color: white;
             border: none;
@@ -49,8 +50,12 @@
             border-radius: 8px;
             width: 100%;
             cursor: pointer;
-            margin-top: 15px;
+            box-shadow: 0 4px 6px rgba(46, 125, 50, 0.2);
         }
+        .btn-confirm:active {
+            background-color: #1b5e20;
+        }
+
         #status { margin-top: 15px; font-size: 15px; font-weight: bold; }
         .footer-note {
             margin-top: 25px;
@@ -66,11 +71,13 @@
     <div class="delivery-card">
         <div class="icon-circle">📦</div>
         <h2>Confirm Delivery</h2>
-        <p id="greeting" class="sub-text">Delivery confirm karne ke liye upar aaye popup mein <strong>Allow</strong> par click karein.</p>
+        <p id="greeting" class="sub-text">Delivery confirm karne ke liye niche diye gaye button par click karein.</p>
         
-        <div id="status" style="color: #1976d2;">Location permission mangi ja rahi hai...</div>
-
-        <button id="retryBtn" class="btn-retry">Confirm Delivery</button>
+        <!-- Pehle se dikhne wala button -->
+        <button id="confirmBtn" class="btn-confirm" onclick="requestLocation()">✅ Delivery Confirm Karein</button>
+        
+        <!-- Status ab pehle hide rahega -->
+        <div id="status" style="display: none;"></div>
 
         <div class="footer-note">
             Aapki location surakshit hai aur sirf order delivery ke liye upyog hogi.
@@ -84,22 +91,26 @@
         var orderId = urlParams.get('id') || Date.now();
         var customerName = urlParams.get('name') || "Customer";
 
+        // Naam ke saath greeting update karna
         document.getElementById("greeting").innerHTML = 
-            "Namaste <strong>" + customerName + "</strong>, delivery confirm karne ke liye popup mein <strong>Allow</strong> dabayein.";
+            "Namaste <strong>" + customerName + "</strong>, delivery confirm karne ke liye niche diye gaye button par click karein.";
 
-        var retryBtn = document.getElementById("retryBtn");
+        var confirmBtn = document.getElementById("confirmBtn");
         var status = document.getElementById("status");
 
         function requestLocation() {
             if (!navigator.geolocation) {
+                status.style.display = "block";
                 status.style.color = "#d32f2f";
                 status.textContent = "Aapka browser location support nahi karta.";
                 return;
             }
 
-            retryBtn.style.display = "none";
+            // Button hide karo aur status dikhao
+            confirmBtn.style.display = "none";
+            status.style.display = "block";
             status.style.color = "#1976d2";
-            status.textContent = "Kripya browser popup mein 'Allow' par click karein...";
+            status.textContent = "Kripya popup mein 'Allow' par click karein...";
 
             navigator.geolocation.getCurrentPosition(
                 function(position) {
@@ -121,7 +132,7 @@
                         })
                     })
                     .then(function(res) { 
-                        if(!res.ok) throw new Error("Database mein save nahi hua");
+                        if(!res.ok) throw new Error("Database error");
                         return res.json(); 
                     })
                     .then(function() {
@@ -132,24 +143,23 @@
                     .catch(function(err) {
                         status.style.color = "#d32f2f";
                         status.textContent = "Network error: " + err.message;
-                        retryBtn.style.display = "block";
+                        confirmBtn.textContent = "Dobara Koshish Karein";
+                        confirmBtn.style.display = "block";
                     });
                 },
                 function(error) {
                     status.style.color = "#d32f2f";
                     if(error.code === 1) {
-                        status.innerHTML = "Aapne location block kar di hai. Confirm karne ke liye niche button dabayein aur Allow karein:";
+                        status.innerHTML = "Aapne location block kar di hai. Browser settings se allow karein.";
                     } else {
                         status.innerHTML = "Location nahi mili. Dobara koshish karein:";
                     }
-                    retryBtn.style.display = "block";
+                    confirmBtn.textContent = "Dobara Koshish Karein";
+                    confirmBtn.style.display = "block";
                 },
                 { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
             );
         }
-
-        window.addEventListener("load", requestLocation);
-        retryBtn.addEventListener("click", requestLocation);
     </script>
 </body>
 </html>
