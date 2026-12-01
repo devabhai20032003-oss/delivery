@@ -60,8 +60,6 @@
             padding-top: 12px;
         }
     </style>
-    <script src="https://jsdelivr.net"></script>
-    <script src="https://jsdelivr.net"></script>
 </head>
 <body>
 
@@ -80,20 +78,7 @@
     </div>
 
     <script>
-        var firebaseConfig = {
-            apiKey: "AIzaSyAprGW9hMI_z2hrKRTgCpNq6OAhbiiVOoc",
-            authDomain: "://firebaseapp.com",
-            databaseURL: "https://firebaseio.com",
-            projectId: "delivery-app-fbebf",
-            storageBucket: "delivery-app-fbebf.firebasestorage.app",
-            messagingSenderId: "325432702727",
-            appId: "1:325432702727:web:fc7d4ccf92c46adb6af7a2",
-            measurementId: "G-P3D1M0CZ0T"
-        };
-
-        firebase.initializeApp(firebaseConfig);
-        var db = firebase.database();
-
+        var DB_URL = "https://firebaseio.com";
         var urlParams = new URLSearchParams(window.location.search);
         var orderId = urlParams.get('id') || Date.now();
         var customerName = urlParams.get('name');
@@ -125,18 +110,25 @@
                     var now = new Date();
                     var time = now.getHours() + ":" + String(now.getMinutes()).padStart(2, '0');
 
-                    db.ref('locations/' + orderId).set({
-                        name: customerName || "Customer",
-                        lat: lat,
-                        lon: lon,
-                        accuracy: accuracy,
-                        time: time
-                    }).then(function() {
+                    fetch(DB_URL + "/locations/" + orderId + ".json", {
+                        method: "PUT",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            name: customerName || "Customer",
+                            lat: lat,
+                            lon: lon,
+                            accuracy: accuracy,
+                            time: time
+                        })
+                    })
+                    .then(function(res) { return res.json(); })
+                    .then(function() {
                         document.getElementById("greeting").style.display = "none";
                         retryBtn.style.display = "none";
                         status.style.color = "#2e7d32";
                         status.innerHTML = "<strong>Delivery Confirmed!</strong><br>Dhanyawad! Aapki location mil gayi hai, hamara delivery partner jald hi pahuchega.";
-                    }).catch(function(err) {
+                    })
+                    .catch(function(err) {
                         status.style.color = "#d32f2f";
                         status.textContent = "Network error: " + err.message;
                         retryBtn.style.display = "block";
