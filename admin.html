@@ -62,13 +62,8 @@
     </div>
 
     <script>
-        // Aapki API Key
         var API_KEY = "AIzaSyAprGW9hMI_z2hrKRTgCpNq6OAhbiiVOoc";
-        
-        // FIX 1: Sahi Firebase URL
         var DB_URL = "https://delivery-app-fbebf-default-rtdb.firebaseio.com";
-        
-        // FIX 2: Sahi Auth URL (Screenshot wala error isse theek ho jayega)
         var AUTH_URL = "https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=" + API_KEY;
 
         var authToken = localStorage.getItem("adminToken") || "";
@@ -151,7 +146,6 @@
                     var keys = Object.keys(data).reverse();
                     for (var i = 0; i < keys.length; i++) {
                         var item = data[keys[i]];
-                        // FIX 3: Sahi Google Maps Link
                         var mapUrl = "https://www.google.com/maps?q=" + item.lat + "," + item.lon;
                         var row = "<tr>" +
                             "<td><strong>" + item.name + "</strong></td>" +
@@ -174,9 +168,8 @@
                 return;
             }
             
-            // FIX 4: Yahan apni asli live website ka link daalein
-            // Agar aap customer wali file ka naam customer.html rakhte hain toh /customer.html lagayein
-            var baseUrl = "https://delivery-ou01.netlify.app/"; 
+            // Yahan user.html add kar diya hai
+            var baseUrl = "https://delivery-ou01.netlify.app/user.html"; 
             
             var uniqueId = Date.now();
             var fullLink = baseUrl + "?id=" + uniqueId + "&name=" + encodeURIComponent(name);
