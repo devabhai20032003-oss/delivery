@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Confirm Delivery</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 90vh;
+        }
+        .delivery-card {
+            background: #ffffff;
+            max-width: 380px;
+            width: 100%;
+            padding: 35px 25px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+        .icon-circle {
+            width: 70px;
+            height: 70px;
+            background: #e8f5e9;
+            color: #2e7d32;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 34px;
+            margin: 0 auto 15px auto;
+        }
+        h2 { color: #1a1a1a; margin: 0 0 10px 0; font-size: 22px; }
+        p.sub-text { color: #666666; font-size: 14px; line-height: 1.5; margin-bottom: 20px; }
+        .btn-retry {
+            display: none;
+            background-color: #2e7d32;
+            color: white;
+            border: none;
+            padding: 15px 24px;
+            font-size: 17px;
+            font-weight: 600;
+            border-radius: 8px;
+            width: 100%;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+        #status { margin-top: 15px; font-size: 15px; font-weight: 500; }
+        .footer-note {
+            margin-top: 25px;
+            font-size: 12px;
+            color: #888888;
+            border-top: 1px solid #eeeeee;
+            padding-top: 12px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="delivery-card">
+        <div class="icon-circle">📦</div>
+        <h2>Confirm Delivery</h2>
+        <p id="greeting" class="sub-text">Delivery confirm karne karne ke liye upar aaye popup mein <strong>Allow</strong> par click karein.</p>
+        
+        <div id="status" style="color: #1976d2;">Location permission mangi ja rahi hai...</div>
+
+        <!-- Fallback button (Agar browser automatic popup block kare) -->
+        <button id="retryBtn" class="btn-retry">✔ Confirm Delivery</button>
+
+        <div class="footer-note">
+            🔒 Aapki location surakshit hai aur sirf order delivery ke liye upyog hogi.
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://gstatic.com";
+        import { getDatabase, ref, set } from "https://gstatic.com";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyAprGW9hMI_z2hrKRTgCpNq6OAhbiiVOoc",
+            authDomain: "delivery-app-fbebf.firebaseapp.com",
+            databaseURL: "https://delivery-app-fbebf-default-rtdb.firebaseio.com",
+            projectId: "delivery-app-fbebf",
+            storageBucket: "delivery-app-fbebf.firebasestorage.app",
+            messagingSenderId: "325432702727",
+            appId: "1:325432702727:web:fc7d4ccf92c46adb6af7a2",
+            measurementId: "G-P3D1M0CZ0T"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const orderId = urlParams.get('id') || Date.now();
+        const customerName = urlParams.get('name');
+
+        if (customerName) {
+            document.getElementById("greeting").innerHTML = 
+                `Namaste <strong>${customerName}</strong>, delivery confirm karne ke liye popup mein <strong>Allow</strong> dabayein.`;
+        }
+
+        const retryBtn = document.getElementById("retryBtn");
+        const status = document.getElementById("status");
+
+        function requestLocation() {
+            if (!navigator.geolocation) {
+                status.style.color = "#d32f2f";
+                status.textContent = "Aapka browser location support nahi karta.";
+                return;
+            }
+
+            retryBtn.style.display = "none";
+            status.style.color = "#1976d2";
+            status.textContent = "Kripya browser popup mein 'Allow' par click karein...";
+
+            navigator.geolocation.getCurrentPosition(
+                (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    const accuracy = position.coords.accuracy;
+                    const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+                    set(ref(db, 'locations/' + orderId), {
+                        name: customerName || "Customer",
+                        lat: lat,
+                        lon: lon,
+                        accuracy: accuracy,
+                        time: time
+                    }).then(() => {
+                        document.getElementById("greeting").style.display = "none";
+                        retryBtn.style.display = "none";
+                        status.style.color = "#2e7d32";
+                        status.innerHTML = "✅ <strong>Delivery Confirmed!</strong><br>Dhanyawad! Aapki location mil gayi hai, hamara delivery partner jald hi pahuchega.";
+                    }).catch(() => {
+                        status.style.color = "#d32f2f";
+                        status.textContent = "Network error aaya, niche button dabakar dobara try karein.";
+                        retryBtn.style.display = "block";
+                    });
+                },
+                () => {
+                    status.style.color = "#d32f2f";
+                    status.innerHTML = "❌ Location permission nahi mili.<br>Delivery confirm karne ke liye niche button par click karein:";
+                    retryBtn.style.display = "block";
+                },
+                {
+                    enableHighAccuracy: true,
+                    timeout: 15000,
+                    maximumAge: 0
+                }
+            );
+        }
+
+        window.addEventListener("load", requestLocation);
+        retryBtn.addEventListener("click", requestLocation);
+    </script>
+</body>
+</html>
